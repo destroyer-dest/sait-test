@@ -566,6 +566,10 @@ const prevBtn = document.getElementById('prevBtn');
 const nextBtn = document.getElementById('nextBtn');
 const finishBtn = document.getElementById('finishBtn');
 
+function resetAnswers() {
+  return questions.map((question) => (question.multiple ? [] : null));
+}
+
 function isMultipleQuestion(question) {
   return Array.isArray(question.correct);
 }
@@ -593,6 +597,25 @@ function toggleMultipleAnswer(questionIndex, optionIndex) {
   }
 
   answers[questionIndex] = current;
+}
+
+function restartQuiz() {
+  quizFinished = false;
+  currentQuestion = 0;
+
+  for (let index = 0; index < questions.length; index += 1) {
+    answers[index] = questions[index].multiple ? [] : null;
+  }
+
+  resultEl.classList.add('hidden');
+  resultEl.classList.remove('correct', 'wrong');
+  resultEl.innerHTML = '';
+
+  prevBtn.disabled = false;
+  nextBtn.disabled = false;
+  finishBtn.disabled = false;
+
+  renderQuestion();
 }
 
 function getQuestionAnswerState(questionIndex) {
@@ -754,7 +777,14 @@ function showResult() {
   resultEl.classList.remove('hidden');
   resultEl.classList.remove('correct', 'wrong');
   resultEl.classList.add(correctCount === questions.length ? 'correct' : 'wrong');
-  resultEl.innerHTML = `Результат: ${correctCount} из ${questions.length} правильных.`;
+  resultEl.innerHTML = `
+    <div>Результат: ${correctCount} из ${questions.length} правильных.</div>
+    <div style="margin-top: 12px;">
+      <button type="button" id="restartBtn">Начать заново</button>
+    </div>
+  `;
+
+  document.getElementById('restartBtn').addEventListener('click', restartQuiz);
 
   renderQuestionNav();
   prevBtn.disabled = true;
