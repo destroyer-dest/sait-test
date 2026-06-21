@@ -32,10 +32,8 @@ h1 {
 
 .question-nav button {
   padding: 10px 0;
-  font-size: 13px;
-  font-weight: 400;
-  font-style: italic;
-  letter-spacing: 0.04em;
+  font-size: 14px;
+  font-weight: 500;
   background: #e5e7eb;
   color: #111827;
 }
@@ -80,6 +78,15 @@ h1 {
   font-size: 20px;
   font-weight: 700;
   white-space: pre-line;
+}
+
+.question-condition {
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: #f8fafc;
+  border-radius: 10px;
+  white-space: pre-line;
+  line-height: 1.5;
 }
 
 .options {
@@ -130,8 +137,8 @@ button {
   background: #2563eb;
   color: white;
   cursor: pointer;
-  font-size: 15px;
-  font-weight: 400;
+  font-size: 16px;
+  font-weight: 500;
 }
 
 button:hover {
