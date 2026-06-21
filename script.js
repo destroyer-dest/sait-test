@@ -565,6 +565,7 @@ const resultEl = document.getElementById('result');
 const prevBtn = document.getElementById('prevBtn');
 const nextBtn = document.getElementById('nextBtn');
 const finishBtn = document.getElementById('finishBtn');
+const restartBtn = document.getElementById('restartBtn');
 
 function resetAnswers() {
   return questions.map((question) => (question.multiple ? [] : null));
@@ -610,6 +611,8 @@ function restartQuiz() {
   resultEl.classList.add('hidden');
   resultEl.classList.remove('correct', 'wrong');
   resultEl.innerHTML = '';
+
+  restartBtn.classList.add('hidden');
 
   prevBtn.disabled = false;
   nextBtn.disabled = false;
@@ -670,9 +673,56 @@ function renderQuestionNav() {
   });
 }
 
-function renderQuestion() {
+function getOptionClassName(question, userAnswer, optionIndex) {
+  let className = 'option';
+
+  if (quizFinished) {
+    if (isMultipleQuestion(question)) {
+      const correctOption = question.correct.includes(optionIndex);
+      const selectedOption = Array.isArray(userAnswer) && userAnswer.includes(optionIndex);
+
+      if (correctOption) {
+        className += ' correct';
+      }
+
+      if (selectedOption && !correctOption) {
+        className += ' wrong';
+      }
+    } else {
+      const correctOption = optionIndex === question.correct;
+      const selectedOption = userAnswer === optionIndex;
+
+      if (correctOption) {
+        className += ' correct';
+      }
+
+      if (selectedOption && !correctOption) {
+        className += ' wrong';
+      }
+    }
+  }
+
+  if (!quizFinished) {
+    let selected = false;
+
+    if (question.multiple) {
+      selected = Array.isArray(userAnswer) && userAnswer.includes(optionIndex);
+    } else {
+      selected = userAnswer === optionIndex;
+    }
+
+    if (selected) {
+      className += ' selected';
+    }
+  }
+
+  return className;
+}
+
+function renderQuestionContent() {
   const question = questions[currentQuestion];
   const userAnswer = answers[currentQuestion];
+  const correct = isAnswerCorrect(question, userAnswer);
 
   quizEl.innerHTML = `
     <div class="question">
@@ -680,40 +730,40 @@ function renderQuestion() {
       ${question.multiple ? '<p>Можно выбрать несколько вариантов</p>' : ''}
       <div class="options">
         ${question.options
-          .map((option, index) => {
-            let selected = false;
-
-            if (question.multiple) {
-              selected = Array.isArray(userAnswer) && userAnswer.includes(index);
-            } else {
-              selected = userAnswer === index;
-            }
+          .map((option, optionIndex) => {
+            const className = getOptionClassName(question, userAnswer, optionIndex);
 
             return `
-              <div class="option ${selected ? 'selected' : ''}" data-index="${index}">
+              <div class="${className}" data-index="${optionIndex}">
                 ${option}
               </div>
             `;
           })
           .join('')}
       </div>
+      ${quizFinished ? `<p class="question-status ${correct ? 'correct' : 'wrong'}">${correct ? 'Правильно' : 'Неправильно'}</p>` : ''}
     </div>
   `;
 
-  document.querySelectorAll('.option').forEach((element) => {
-    element.addEventListener('click', () => {
-      const optionIndex = Number(element.dataset.index);
+  if (!quizFinished) {
+    document.querySelectorAll('.option').forEach((element) => {
+      element.addEventListener('click', () => {
+        const optionIndex = Number(element.dataset.index);
 
-      if (question.multiple) {
-        toggleMultipleAnswer(currentQuestion, optionIndex);
-      } else {
-        answers[currentQuestion] = optionIndex;
-      }
+        if (question.multiple) {
+          toggleMultipleAnswer(currentQuestion, optionIndex);
+        } else {
+          answers[currentQuestion] = optionIndex;
+        }
 
-      renderQuestion();
+        renderQuestionContent();
+      });
     });
-  });
+  }
+}
 
+function renderQuestion() {
+  renderQuestionContent();
   renderQuestionNav();
   prevBtn.disabled = currentQuestion === 0;
   nextBtn.disabled = currentQuestion === questions.length - 1;
@@ -723,69 +773,20 @@ function showResult() {
   quizFinished = true;
   let correctCount = 0;
 
-  quizEl.innerHTML = questions
-    .map((question, questionIndex) => {
-      const userAnswer = answers[questionIndex];
-      const correct = isAnswerCorrect(question, userAnswer);
-
-      if (correct) {
-        correctCount += 1;
-      }
-
-      return `
-        <div class="question">
-          <h2>${questionIndex + 1}. ${question.text}</h2>
-          <div class="options">
-            ${question.options
-              .map((option, optionIndex) => {
-                let className = 'option';
-
-                if (isMultipleQuestion(question)) {
-                  const correctOption = question.correct.includes(optionIndex);
-                  const selectedOption = Array.isArray(userAnswer) && userAnswer.includes(optionIndex);
-
-                  if (correctOption) {
-                    className += ' correct';
-                  }
-
-                  if (selectedOption && !correctOption) {
-                    className += ' wrong';
-                  }
-                } else {
-                  const correctOption = optionIndex === question.correct;
-                  const selectedOption = userAnswer === optionIndex;
-
-                  if (correctOption) {
-                    className += ' correct';
-                  }
-
-                  if (selectedOption && !correctOption) {
-                    className += ' wrong';
-                  }
-                }
-
-                return `<div class="${className}">${option}</div>`;
-              })
-              .join('')}
-          </div>
-          <p class="question-status ${correct ? 'correct' : 'wrong'}">${correct ? 'Правильно' : 'Неправильно'}</p>
-        </div>
-      `;
-    })
-    .join('');
+  for (let index = 0; index < questions.length; index += 1) {
+    if (isAnswerCorrect(questions[index], answers[index])) {
+      correctCount += 1;
+    }
+  }
 
   resultEl.classList.remove('hidden');
   resultEl.classList.remove('correct', 'wrong');
   resultEl.classList.add(correctCount === questions.length ? 'correct' : 'wrong');
-  resultEl.innerHTML = `
-    <div>Результат: ${correctCount} из ${questions.length} правильных.</div>
-    <div style="margin-top: 12px;">
-      <button type="button" id="restartBtn">Начать заново</button>
-    </div>
-  `;
+  resultEl.innerHTML = `Результат: ${correctCount} из ${questions.length} правильных.`;
 
-  document.getElementById('restartBtn').addEventListener('click', restartQuiz);
+  restartBtn.classList.remove('hidden');
 
+  renderQuestionContent();
   renderQuestionNav();
   prevBtn.disabled = true;
   nextBtn.disabled = true;
@@ -807,6 +808,7 @@ nextBtn.addEventListener('click', () => {
 });
 
 finishBtn.addEventListener('click', showResult);
+restartBtn.addEventListener('click', restartQuiz);
 
 renderQuestionNav();
 renderQuestion();
